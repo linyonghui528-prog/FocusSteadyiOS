@@ -1,0 +1,1 @@
+377:/Users/runner/work/FocusSteadyiOS/FocusSteadyiOS/FocusSteady/AppModel.swift:63:27: error: cannot find 'AIAdvisor' in scope
