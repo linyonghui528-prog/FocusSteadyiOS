@@ -22,6 +22,7 @@ final class FocusEngine {
 
     func process(sourceURL: URL,
                  subjectRect: CGRect?,
+                 subjectTime: Double,
                  lockSubject: Bool,
                  progress: @escaping (ProcessingStage, Double) -> Void,
                  completion: @escaping (Result<URL, Error>) -> Void) {
@@ -32,6 +33,7 @@ final class FocusEngine {
                 let prepared = try CompositionFactory.prepare(asset: asset)
                 let analysis = try self.analyze(prepared: prepared,
                                                 subjectRect: subjectRect,
+                                                subjectTime: subjectTime,
                                                 progress: progress)
                 let plan = FocusPlanner.build(motions: analysis.motions,
                                               subjectCenters: analysis.centers,
@@ -52,6 +54,7 @@ final class FocusEngine {
 
     private func analyze(prepared: PreparedComposition,
                          subjectRect: CGRect?,
+                         subjectTime: Double,
                          progress: @escaping (ProcessingStage, Double) -> Void) throws -> AnalysisData {
 
         let reader = try AVAssetReader(asset: prepared.composition)
@@ -66,9 +69,8 @@ final class FocusEngine {
 
         let estimator = MotionEstimator()
         var tracker: SubjectTracker?
-        if let rect = subjectRect {
-            tracker = SubjectTracker(rectNormalizedTopLeft: rect)
-        }
+        // 用户在进度条上挑的那一帧才是跟踪起点：框是按那一帧画的
+        let seedIndex = max(0, Int((subjectTime * Double(prepared.frameRate)).rounded()))
 
         let seconds = max(prepared.duration.seconds, 0.1)
         let totalFrames = max(1, Int(seconds * Double(prepared.frameRate)))
@@ -95,11 +97,18 @@ final class FocusEngine {
                     motions.append(FrameMotion())
                 }
 
-                if let tracker = tracker {
-                    if let box = tracker.track(pixelBuffer: buffer) {
-                        lastCenter = CGPoint(x: box.midX, y: box.midY)
+                if index >= seedIndex {
+                    if tracker == nil, let rect = subjectRect {
+                        tracker = SubjectTracker(rectNormalizedTopLeft: rect)
                     }
-                    centers.append(lastCenter)
+                    if let tracker = tracker {
+                        if let box = tracker.track(pixelBuffer: buffer) {
+                            lastCenter = CGPoint(x: box.midX, y: box.midY)
+                        }
+                        centers.append(lastCenter)
+                    } else {
+                        centers.append(nil)
+                    }
                 } else {
                     centers.append(nil)
                 }
