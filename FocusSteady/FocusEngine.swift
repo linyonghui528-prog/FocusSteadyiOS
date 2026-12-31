@@ -179,10 +179,10 @@ final class FocusEngine {
             ]
         )
 
+        // 音频走透传：outputSettings 为 nil 时，格式由第一个样本自动确定，避免转码失败
         var audioInput: AVAssetWriterInput?
-        if let audioOutput = audioOutput,
-           let format = audioOutput.track.formatDescriptions.first as? CMAudioFormatDescription {
-            let input = AVAssetWriterInput(mediaType: .audio, outputSettings: nil, sourceFormatHint: format)
+        if audioOutput != nil {
+            let input = AVAssetWriterInput(mediaType: .audio, outputSettings: nil)
             input.expectsMediaDataInRealTime = false
             if writer.canAdd(input) {
                 writer.add(input)
