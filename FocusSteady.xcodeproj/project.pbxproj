@@ -21,6 +21,7 @@
 		9C1A0000000000000000010C /* JobRowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C1A0000000000000000020C /* JobRowView.swift */; };
 		9C1A0000000000000000010D /* SubjectMarkView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C1A0000000000000000020D /* SubjectMarkView.swift */; };
 		9C1A0000000000000000010E /* CompareView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C1A0000000000000000020E /* CompareView.swift */; };
+		9C1A0000000000000000010F /* AIAdvisor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C1A00000000000000000210 /* AIAdvisor.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -40,6 +41,7 @@
 		9C1A0000000000000000020D /* SubjectMarkView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubjectMarkView.swift; sourceTree = "<group>"; };
 		9C1A0000000000000000020E /* CompareView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompareView.swift; sourceTree = "<group>"; };
 		9C1A0000000000000000020F /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		9C1A00000000000000000210 /* AIAdvisor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIAdvisor.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -68,6 +70,7 @@
 				9C1A0000000000000000020C /* JobRowView.swift */,
 				9C1A0000000000000000020D /* SubjectMarkView.swift */,
 				9C1A0000000000000000020E /* CompareView.swift */,
+				9C1A00000000000000000210 /* AIAdvisor.swift */,
 				9C1A0000000000000000020F /* Info.plist */,
 			);
 			path = FocusSteady;
@@ -148,6 +151,7 @@
 				9C1A0000000000000000010C /* JobRowView.swift in Sources */,
 				9C1A0000000000000000010D /* SubjectMarkView.swift in Sources */,
 				9C1A0000000000000000010E /* CompareView.swift in Sources */,
+				9C1A0000000000000000010F /* AIAdvisor.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
