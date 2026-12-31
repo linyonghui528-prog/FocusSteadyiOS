@@ -15,6 +15,8 @@ struct SubjectMarkView: View {
     @State private var rect: CGRect = .zero
     @State private var dragAnchor: CGPoint?
     @State private var loadToken = 0
+    @State private var trimStart: Double = 0
+    @State private var trimEnd: Double = 0
     @State private var hint: String = "拖动进度条挑一帧（主体最清楚的那帧），再在画面上框住它"
 
     var body: some View {
@@ -25,6 +27,8 @@ struct SubjectMarkView: View {
 
                 scrubber
                     .padding(.horizontal)
+
+                trimBar
 
                 Text(hint)
                     .font(.footnote)
@@ -52,6 +56,13 @@ struct SubjectMarkView: View {
 
                     Button {
                         job.subjectRect = rect.width > 0.02 ? rect : nil
+                        // 框选帧必须落在导出范围内，否则跟踪起点会被裁掉
+                        var start = trimStart
+                        var end = trimEnd
+                        if time < start { start = time }
+                        if end > 0, time > end { end = time }
+                        job.trimStart = start
+                        job.trimEnd = end
                         job.subjectTime = time
                         dismiss()
                     } label: {
@@ -128,6 +139,81 @@ struct SubjectMarkView: View {
             .clipped()
         }
         .aspectRatio(previewAspect, contentMode: .fit)
+    }
+
+    /// 掐头去尾：用当前进度指针所在位置当作起点 / 终点
+    private var trimBar: some View {
+        VStack(spacing: 6) {
+            HStack(spacing: 8) {
+                Button {
+                    setTrimStart()
+                } label: {
+                    Label("设为起点", systemImage: "arrow.right.to.line")
+                        .font(.footnote)
+                }
+                .buttonStyle(.bordered)
+
+                Button {
+                    setTrimEnd()
+                } label: {
+                    Label("设为终点", systemImage: "arrow.left.to.line")
+                        .font(.footnote)
+                }
+                .buttonStyle(.bordered)
+
+                Button {
+                    trimStart = 0
+                    trimEnd = 0
+                    hint = "已取消裁切，导出整段"
+                } label: {
+                    Text("整段")
+                        .font(.footnote)
+                }
+                .buttonStyle(.bordered)
+
+                Spacer(minLength: 0)
+            }
+
+            Text(trimSummary)
+                .font(.caption2)
+                .foregroundStyle(trimActive ? Color.accentColor : Color.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.horizontal)
+    }
+
+    private var trimActive: Bool {
+        trimStart > 0.05 || (trimEnd > 0 && duration > 0 && trimEnd < duration - 0.05)
+    }
+
+    private var trimSummary: String {
+        let end = effectiveTrimEnd
+        let length = max(0, end - trimStart)
+        if !trimActive {
+            return "导出整段（\(Self.format(seconds: duration))）"
+        }
+        return "导出 \(Self.format(seconds: trimStart)) – \(Self.format(seconds: end))，共 \(String(format: "%.1f", length))s"
+    }
+
+    private var effectiveTrimEnd: Double {
+        if trimEnd > 0, trimEnd > trimStart + 0.1 { return trimEnd }
+        return duration
+    }
+
+    private func setTrimStart() {
+        let limit = max(0, (trimEnd > 0 ? trimEnd : duration) - 0.2)
+        trimStart = min(time, limit)
+        hint = "已把当前帧设为起点，只从这一帧往后导出"
+    }
+
+    private func setTrimEnd() {
+        if time >= duration - 0.15 {
+            trimEnd = 0
+            hint = "已把终点设到片尾"
+            return
+        }
+        trimEnd = max(time, trimStart + 0.2)
+        hint = "已把当前帧设为终点，之后的画面不再导出"
     }
 
     private var scrubber: some View {
@@ -214,6 +300,8 @@ struct SubjectMarkView: View {
         }
 
         time = min(max(job.subjectTime, 0), max(duration - 0.05, 0))
+        trimStart = max(0, min(job.trimStart, duration))
+        trimEnd = max(0, min(job.trimEnd, duration))
         if let existing = job.subjectRect {
             rect = existing
             hint = "已保存过标记，可以微调时间或重新框"
