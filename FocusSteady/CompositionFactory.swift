@@ -32,25 +32,41 @@ struct PreparedComposition {
     let renderSize: CGSize
     let duration: CMTime
     let frameRate: Float
+    /// 裁切起点（秒），用于把"框选帧的绝对时间"换算到裁切后的时间轴
+    let startOffset: Double
 }
 
 enum CompositionFactory {
 
-    static func prepare(asset: AVAsset) throws -> PreparedComposition {
+    /// - Parameters:
+    ///   - trimStart: 掐头，从第几秒开始
+    ///   - trimEnd: 去尾，到第几秒结束；<=0 表示到结尾
+    static func prepare(asset: AVAsset,
+                        trimStart: Double = 0,
+                        trimEnd: Double = 0) throws -> PreparedComposition {
         guard let sourceVideo = asset.tracks(withMediaType: .video).first else {
             throw FocusError.noVideoTrack
         }
-        let duration = asset.duration
-        guard duration.seconds > 0.02 else {
+        let assetDuration = asset.duration
+        guard assetDuration.seconds > 0.02 else {
             throw FocusError.readerFailed("视频时长异常")
         }
+
+        let total = assetDuration.seconds
+        let start = min(max(trimStart, 0), max(total - 0.2, 0))
+        var end = (trimEnd > 0) ? min(trimEnd, total) : total
+        if end < start + 0.2 { end = min(start + 0.2, total) }
+        let keptSeconds = max(0.1, end - start)
+        let keptRange = CMTimeRange(start: CMTime(seconds: start, preferredTimescale: 600),
+                                    duration: CMTime(seconds: keptSeconds, preferredTimescale: 600))
 
         let composition = AVMutableComposition()
         guard let videoTrack = composition.addMutableTrack(withMediaType: .video,
                                                           preferredTrackID: kCMPersistentTrackID_Invalid) else {
             throw FocusError.readerFailed("无法创建视频轨道")
         }
-        try videoTrack.insertTimeRange(CMTimeRange(start: .zero, duration: duration), of: sourceVideo, at: .zero)
+        // 只保留选中区间，插入后时间轴自动归零，后续所有时间都相对裁切段
+        try videoTrack.insertTimeRange(keptRange, of: sourceVideo, at: .zero)
         videoTrack.preferredTransform = .identity
 
         var audioTrack: AVMutableCompositionTrack?
@@ -58,12 +74,13 @@ enum CompositionFactory {
            let track = composition.addMutableTrack(withMediaType: .audio,
                                                    preferredTrackID: kCMPersistentTrackID_Invalid) {
             do {
-                try track.insertTimeRange(CMTimeRange(start: .zero, duration: duration), of: sourceAudio, at: .zero)
+                try track.insertTimeRange(keptRange, of: sourceAudio, at: .zero)
                 audioTrack = track
             } catch {
                 audioTrack = nil
             }
         }
+        let duration = composition.duration
 
         let sourceTransform = sourceVideo.preferredTransform
         let naturalSize = sourceVideo.naturalSize
@@ -111,7 +128,8 @@ enum CompositionFactory {
                                    audioTrack: audioTrack,
                                    renderSize: renderSize,
                                    duration: duration,
-                                   frameRate: fps)
+                                   frameRate: fps,
+                                   startOffset: start)
     }
 
     static func videoOutput(for prepared: PreparedComposition) -> AVAssetReaderVideoCompositionOutput {
