@@ -9,7 +9,7 @@ enum ProcessingStage: String {
 }
 
 /// 处理流程：两遍扫描。
-/// 第一遍只读低分辨率帧，算全局运动 + 主体轨迹，得到裁切方案；
+/// 第一遍只读低分辨率帧，算全局运动 + 主体轨迹，得到每帧裁切方案；
 /// 第二遍按原分辨率重新解码，按方案裁切放大并写盘，音频原样透传。
 final class FocusEngine {
     private let queue = DispatchQueue(label: "focussteady.engine", qos: .userInitiated)
@@ -18,6 +18,7 @@ final class FocusEngine {
     struct AnalysisData {
         var motions: [FrameMotion]
         var centers: [CGPoint?]
+        var shakeLevel: Double
     }
 
     func process(sourceURL: URL,
@@ -25,26 +26,37 @@ final class FocusEngine {
                  subjectTime: Double,
                  lockSubject: Bool,
                  zoomCap: CGFloat,
+                 trimStart: Double,
+                 trimEnd: Double,
                  progress: @escaping (ProcessingStage, Double) -> Void,
                  completion: @escaping (Result<URL, Error>) -> Void) {
         queue.async { [weak self] in
             guard let self = self else { return }
             do {
                 let asset = AVURLAsset(url: sourceURL)
-                let prepared = try CompositionFactory.prepare(asset: asset)
+                let prepared = try CompositionFactory.prepare(asset: asset,
+                                                              trimStart: trimStart,
+                                                              trimEnd: trimEnd)
                 let analysis = try self.analyze(prepared: prepared,
                                                 subjectRect: subjectRect,
                                                 subjectTime: subjectTime,
                                                 progress: progress)
+                // 抖动越厉害，平滑窗口拉得越宽 —— 由实际运动量级自适应，不再写死
+                let smoothScale = max(0.6, min(1.6, 0.85 + analysis.shakeLevel * 90))
                 let plan = FocusPlanner.build(motions: analysis.motions,
                                               subjectCenters: analysis.centers,
                                               frameRate: prepared.frameRate,
                                               lockSubject: lockSubject,
-                                              zoomCap: zoomCap)
+                                              zoomCap: zoomCap,
+                                              smoothScale: CGFloat(smoothScale))
                 guard !plan.frames.isEmpty else {
                     throw FocusError.renderFailed("没有解析出任何画面")
                 }
-                let output = try self.render(asset: asset, plan: plan, progress: progress)
+                let output = try self.render(asset: asset,
+                                             plan: plan,
+                                             trimStart: trimStart,
+                                             trimEnd: trimEnd,
+                                             progress: progress)
                 completion(.success(output))
             } catch {
                 completion(.failure(error))
@@ -71,8 +83,10 @@ final class FocusEngine {
 
         let estimator = MotionEstimator()
         var tracker: SubjectTracker?
-        // 用户在进度条上挑的那一帧才是跟踪起点：框是按那一帧画的
-        let seedIndex = max(0, Int((subjectTime * Double(prepared.frameRate)).rounded()))
+        // 用户在进度条上挑的那一帧才是跟踪起点：框是按那一帧画的。
+        // 掐头去尾后时间轴归零，所以先把绝对时间换算成裁切段内的相对时间。
+        let relativeTime = max(0, subjectTime - prepared.startOffset)
+        let seedIndex = max(0, Int((relativeTime * Double(prepared.frameRate)).rounded()))
 
         let seconds = max(prepared.duration.seconds, 0.1)
         let totalFrames = max(1, Int(seconds * Double(prepared.frameRate)))
@@ -127,16 +141,27 @@ final class FocusEngine {
             centers = [nil]
         }
 
-        return AnalysisData(motions: motions, centers: centers)
+        // 抖动量级：逐帧位移的平均幅值（用来决定平滑窗口放多宽）
+        var magnitudeSum: Double = 0
+        for motion in motions {
+            magnitudeSum += sqrt(Double(motion.dx * motion.dx + motion.dy * motion.dy))
+        }
+        let shakeLevel = magnitudeSum / Double(max(1, motions.count))
+
+        return AnalysisData(motions: motions, centers: centers, shakeLevel: shakeLevel)
     }
 
     // MARK: - 第二遍：渲染
 
     private func render(asset: AVAsset,
                         plan: FocusPlan,
+                        trimStart: Double,
+                        trimEnd: Double,
                         progress: @escaping (ProcessingStage, Double) -> Void) throws -> URL {
 
-        let prepared = try CompositionFactory.prepare(asset: asset)
+        let prepared = try CompositionFactory.prepare(asset: asset,
+                                                      trimStart: trimStart,
+                                                      trimEnd: trimEnd)
         let width = Int(prepared.renderSize.width)
         let height = Int(prepared.renderSize.height)
         let fps = max(prepared.frameRate, 24)
