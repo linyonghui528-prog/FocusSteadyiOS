@@ -8,6 +8,7 @@ ARCHIVE="$PROJECT_DIR/build/FocusSteady.xcarchive"
 IPA_DIR="$PROJECT_DIR/build/ipa"
 PAYLOAD_DIR="$IPA_DIR/Payload"
 IPA_PATH="$IPA_DIR/${SCHEME}-unsigned.ipa"
+LOG="$PROJECT_DIR/build/xcodebuild.log"
 
 rm -rf "$PROJECT_DIR/build"
 mkdir -p "$PAYLOAD_DIR"
@@ -29,7 +30,7 @@ xcodebuild \
   CODE_SIGN_STYLE=Manual \
   DEVELOPMENT_TEAM="" \
   PROVISIONING_PROFILE_SPECIFIER="" \
-  archive
+  archive 2>&1 | tee "$LOG"
 
 APP_PATH="$(find "$ARCHIVE/Products/Applications" -maxdepth 1 -name '*.app' | head -n 1)"
 if [ -z "$APP_PATH" ]; then

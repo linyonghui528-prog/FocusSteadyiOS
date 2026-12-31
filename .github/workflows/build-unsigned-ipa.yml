@@ -5,6 +5,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build-unsigned-ipa:
     runs-on: macos-latest
@@ -26,6 +29,7 @@ jobs:
         run: bash scripts/build_unsigned_ipa.sh
 
       - name: Upload unsigned IPA
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: FocusSteady-unsigned-ipa
@@ -33,8 +37,29 @@ jobs:
           if-no-files-found: error
 
       - name: Upload xcarchive
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: FocusSteady-xcarchive
           path: build/FocusSteady.xcarchive
           if-no-files-found: warn
+
+      # 构建失败时把错误日志推到 ci-logs 分支，方便公开只读查看
+      - name: Publish build errors on failure
+        if: failure()
+        run: |
+          set -e
+          LOG=build/xcodebuild.log
+          mkdir -p ci-log
+          if [ -f "$LOG" ]; then
+            grep -n "error:" "$LOG" | head -n 300 > ci-log/errors.txt || true
+            tail -n 250 "$LOG" > ci-log/tail.txt || true
+          else
+            echo "no build log found" > ci-log/errors.txt
+          fi
+          git config user.name "ci-bot"
+          git config user.email "ci-bot@users.noreply.github.com"
+          git checkout -B ci-logs
+          git add -f ci-log
+          git commit -m "ci log for ${GITHUB_SHA} [skip ci]" || true
+          git push -f origin ci-logs
