@@ -44,6 +44,22 @@ jobs:
           path: build/FocusSteady.xcarchive
           if-no-files-found: warn
 
+      # 构建成功后把 IPA 也推到一个专用分支，方便公开下载（Artifact 需要登录才能取）
+      - name: Publish IPA to ipa-artifact branch
+        if: success()
+        run: |
+          set -e
+          git config user.name "ci-bot"
+          git config user.email "ci-bot@users.noreply.github.com"
+          git checkout -B ipa-artifact
+          mkdir -p ipa
+          cp build/ipa/*.ipa ipa/FocusSteady-unsigned.ipa
+          echo "${GITHUB_SHA}" > ipa/BUILD_COMMIT.txt
+          ls -lh ipa/
+          git add -f ipa
+          git commit -m "ipa for ${GITHUB_SHA} [skip ci]" || true
+          git push -f origin ipa-artifact
+
       # 构建失败时把错误日志推到 ci-logs 分支，方便公开只读查看
       - name: Publish build errors on failure
         if: failure()
