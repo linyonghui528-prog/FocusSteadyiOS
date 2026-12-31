@@ -26,15 +26,18 @@ enum FocusPlanner {
     /// 把逐帧运动与主体轨迹转成裁切方案。
     ///
     /// 两条硬规则：
-    /// 1. 整段视频只用一个恒定放大倍数 —— 绝不逐帧变焦，否则画面会一直放大缩小地抖；
+    /// 1. 整段视频只用一个恒定放大倍数 —— 绕不逐帧变焦，否则画面会一直放大缩小地抖；
     /// 2. 在这个倍数允许的范围内，窗口中心直接贴着主体走，主体落在画面正中。
     ///
-    /// - Parameter zoomCap: 放大上限。越小裁切越少、主体越容易偏离正中；越大越居中、裁切越多。
+    /// - Parameters:
+    ///   - zoomCap: 放大上限。越小裁切越少、主体越容易偏离正中；越大越居中、裁切越多。
+    ///   - smoothScale: 平滑窗口倍数，引擎按实际抖动量级给出。
     static func build(motions: [FrameMotion],
                       subjectCenters: [CGPoint?],
                       frameRate: Float,
                       lockSubject: Bool,
-                      zoomCap: CGFloat) -> FocusPlan {
+                      zoomCap: CGFloat,
+                      smoothScale: CGFloat = 1.0) -> FocusPlan {
         let count = motions.count
         guard count > 0 else {
             return FocusPlan(frames: [], zoom: minZoom, mode: .stabilize)
@@ -54,7 +57,9 @@ enum FocusPlanner {
         }
 
         // 2. 平滑轨迹：窗口沿平滑轨迹走，窗口偏移 = 实际轨迹 - 平滑轨迹
-        let smoothedPath = smooth(contentPath, halfWindow: max(3, Int(fps / 2)))
+        //    smoothScale 由引擎按实际抖动量级给出：抖得厉害的段用更宽的窗，压得更彻底
+        let stabilizedWindow = max(3, Int(Double(fps) / 2 * Double(max(0.4, min(smoothScale, 2.0)))))
+        let smoothedPath = smooth(contentPath, halfWindow: stabilizedWindow)
         var correction = [CGPoint](repeating: .zero, count: count)
         for index in 0..<count {
             correction[index] = CGPoint(x: contentPath[index].x - smoothedPath[index].x,
