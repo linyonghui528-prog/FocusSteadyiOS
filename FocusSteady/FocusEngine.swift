@@ -9,7 +9,7 @@ enum ProcessingStage: String {
 }
 
 /// 处理流程：两遍扫描。
-/// 第一遍只读低分辨率帧，算全局运动 + 主体轨迹，得到每帧裁切方案；
+/// 第一遍只读低分辨率帧，算全局运动 + 主体轨迹，得到裁切方案；
 /// 第二遍按原分辨率重新解码，按方案裁切放大并写盘，音频原样透传。
 final class FocusEngine {
     private let queue = DispatchQueue(label: "focussteady.engine", qos: .userInitiated)
@@ -24,6 +24,7 @@ final class FocusEngine {
                  subjectRect: CGRect?,
                  subjectTime: Double,
                  lockSubject: Bool,
+                 zoomCap: CGFloat,
                  progress: @escaping (ProcessingStage, Double) -> Void,
                  completion: @escaping (Result<URL, Error>) -> Void) {
         queue.async { [weak self] in
@@ -38,7 +39,8 @@ final class FocusEngine {
                 let plan = FocusPlanner.build(motions: analysis.motions,
                                               subjectCenters: analysis.centers,
                                               frameRate: prepared.frameRate,
-                                              lockSubject: lockSubject)
+                                              lockSubject: lockSubject,
+                                              zoomCap: zoomCap)
                 guard !plan.frames.isEmpty else {
                     throw FocusError.renderFailed("没有解析出任何画面")
                 }
