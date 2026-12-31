@@ -19,22 +19,28 @@ struct FocusPlan {
 
 enum FocusPlanner {
 
-    /// 跟随模式下允许的最大放大倍数（4 倍 = 只留画面中间 1/4 区域）
-    static let maxFollowZoom: CGFloat = 4.0
+    static let minZoom: CGFloat = 1.05
     /// 纯防抖模式下的最大放大倍数
     static let maxStabilizeZoom: CGFloat = 1.35
 
-    /// 把逐帧运动与主体轨迹转成"每帧裁切窗口中心 + 每帧放大倍数"。
-    /// 跟随模式严格遵守一条规则：主体始终落在画面正中，为此放大倍数按"窗口必须留在画面内"反推。
+    /// 把逐帧运动与主体轨迹转成裁切方案。
+    ///
+    /// 两条硬规则：
+    /// 1. 整段视频只用一个恒定放大倍数 —— 绝不逐帧变焦，否则画面会一直放大缩小地抖；
+    /// 2. 在这个倍数允许的范围内，窗口中心直接贴着主体走，主体落在画面正中。
+    ///
+    /// - Parameter zoomCap: 放大上限。越小裁切越少、主体越容易偏离正中；越大越居中、裁切越多。
     static func build(motions: [FrameMotion],
                       subjectCenters: [CGPoint?],
                       frameRate: Float,
-                      lockSubject: Bool) -> FocusPlan {
+                      lockSubject: Bool,
+                      zoomCap: CGFloat) -> FocusPlan {
         let count = motions.count
         guard count > 0 else {
-            return FocusPlan(frames: [], zoom: 1.05, mode: .stabilize)
+            return FocusPlan(frames: [], zoom: minZoom, mode: .stabilize)
         }
         let fps = max(frameRate, 24)
+        let cap = max(minZoom, zoomCap)
 
         // 1. 累积位移：contentPath[i] = 画面内容相对首帧整体平移了多少
         var contentPath = [CGPoint](repeating: .zero, count: count)
@@ -76,10 +82,10 @@ enum FocusPlanner {
             if seedIndex > 0 {
                 for index in 0..<seedIndex { subjectPath[index] = seedValue }
             }
-            // 平滑，窗口比防抖短一些，否则主体跟随会有明显滞后
-            subjectPath = smooth(subjectPath, halfWindow: max(2, Int(fps * 0.25)))
+            // 平滑窗口放宽一些，把跟踪框的抖动吃掉（代价是主体跟随稍有滞后）
+            subjectPath = smooth(subjectPath, halfWindow: max(3, Int(fps * 0.4)))
 
-            // 从纯防抖平滑过渡到居中跟随，避免标记点前后画面跳一下
+            // 从纯防抖平滑过渡到居中跟随
             let fade = max(1, Int(fps * 0.5))
             for index in 0..<count {
                 if index >= seedIndex {
@@ -98,35 +104,38 @@ enum FocusPlanner {
             maxStabOffset = max(maxStabOffset, max(abs(value.x), abs(value.y)))
         }
         maxStabOffset = min(maxStabOffset, 0.45)
-        var stabZoom: CGFloat = 1.05
+        var stabZoom = minZoom
         if maxStabOffset > 0.002 {
             stabZoom = 1 / max(0.1, 1 - 2 * maxStabOffset)
         }
-        stabZoom = min(max(stabZoom, 1.05), maxStabilizeZoom)
+        stabZoom = min(max(stabZoom, minZoom), maxStabilizeZoom)
 
-        // 5. 每帧放大倍数
-        var zoomFrames = [CGFloat](repeating: stabZoom, count: count)
+        // 5. 跟随模式的恒定放大倍数
+        //    取锁定段"所需放大"的 85 分位再封顶，而不是取最大值：
+        //    避免某一帧主体贴到画面边上，就把整段视频都裁成特写。
+        var zoom = stabZoom
         if useSubject {
-            // 主体离最近画面边缘越近，窗口得越小（放大越多）才能把它摆到正中
-            for index in 0..<count where subjectWeight[index] > 0.01 {
-                zoomFrames[index] = max(zoomFrames[index], requiredZoom(for: subjectPath[index]))
+            var required: [CGFloat] = []
+            for index in 0..<count where subjectWeight[index] > 0.5 {
+                required.append(requiredZoom(for: subjectPath[index], cap: cap))
             }
-            // 用滑动最大值把放大提前"垫"起来，避免主体一靠近边缘就突然拉近
-            zoomFrames = slidingMax(zoomFrames, halfWindow: max(2, Int(fps * 0.6)))
-            zoomFrames = smoothScalar(zoomFrames, halfWindow: max(2, Int(fps * 0.2)))
-            // 平滑之后仍要保证每帧都够用，否则会出现黑边或主体偏心
-            for index in 0..<count where subjectWeight[index] > 0.01 {
-                zoomFrames[index] = max(zoomFrames[index], requiredZoom(for: subjectPath[index]))
+            if required.isEmpty {
+                for index in 0..<count {
+                    required.append(requiredZoom(for: subjectPath[index], cap: cap))
+                }
             }
+            let sorted = required.sorted()
+            let pickIndex = min(sorted.count - 1,
+                                Int((Double(sorted.count - 1) * 0.85).rounded()))
+            zoom = min(max(sorted[pickIndex], minZoom), cap)
+            zoom = max(zoom, stabZoom)
         }
 
-        // 6. 每帧中心：主体权重为 1 时严格落在正中
-        var frames = [PlannedFrame](repeating: PlannedFrame(center: CGPoint(x: 0.5, y: 0.5), zoom: stabZoom),
+        // 6. 每帧中心：放大恒定，主体在放得下的地方严格居中
+        let limit = max(0, 0.5 - 0.5 / zoom)
+        var frames = [PlannedFrame](repeating: PlannedFrame(center: CGPoint(x: 0.5, y: 0.5), zoom: zoom),
                                     count: count)
         for index in 0..<count {
-            let zoom = max(zoomFrames[index], 1.0)
-            let limit = max(0, 0.5 - 0.5 / zoom)
-
             let stabCenter = CGPoint(x: 0.5 + correction[index].x,
                                      y: 0.5 + correction[index].y)
             let weight = useSubject ? subjectWeight[index] : 0
@@ -136,24 +145,20 @@ enum FocusPlanner {
                 target = CGPoint(x: stabCenter.x + (lock.x - stabCenter.x) * weight,
                                  y: stabCenter.y + (lock.y - stabCenter.y) * weight)
             }
-
             let x = min(max(target.x, limit), 1 - limit)
             let y = min(max(target.y, limit), 1 - limit)
             frames[index] = PlannedFrame(center: CGPoint(x: x, y: y), zoom: zoom)
         }
 
-        let peakZoom = zoomFrames.max() ?? stabZoom
-        return FocusPlan(frames: frames,
-                         zoom: peakZoom,
-                         mode: useSubject ? .follow : .stabilize)
+        return FocusPlan(frames: frames, zoom: zoom, mode: useSubject ? .follow : .stabilize)
     }
 
     /// 要把这个点摆到窗口正中，窗口必须小到什么程度：Z >= 0.5 / 到最近边缘的距离
-    private static func requiredZoom(for center: CGPoint) -> CGFloat {
+    private static func requiredZoom(for center: CGPoint, cap: CGFloat) -> CGFloat {
         let dx = min(max(center.x, 0), 1)
         let dy = min(max(center.y, 0), 1)
         let edge = max(0.02, min(min(dx, 1 - dx), min(dy, 1 - dy)))
-        return min(0.5 / edge, maxFollowZoom)
+        return min(0.5 / edge, cap)
     }
 
     /// 居中滑动平均，prefix sum 实现，O(n)
@@ -176,45 +181,6 @@ enum FocusPlanner {
             let span = Double(upper - lower)
             result[index] = CGPoint(x: (prefixX[upper] - prefixX[lower]) / span,
                                     y: (prefixY[upper] - prefixY[lower]) / span)
-        }
-        return result
-    }
-
-    /// 居中滑动最大值
-    private static func slidingMax(_ values: [CGFloat], halfWindow: Int) -> [CGFloat] {
-        let count = values.count
-        guard count > 0 else { return [] }
-        let window = max(0, halfWindow)
-        var result = [CGFloat](repeating: 1, count: count)
-        for index in 0..<count {
-            let lower = max(0, index - window)
-            let upper = min(count - 1, index + window)
-            var peak: CGFloat = 1
-            for cursor in lower...upper {
-                peak = max(peak, values[cursor])
-            }
-            result[index] = peak
-        }
-        return result
-    }
-
-    /// 标量居中滑动平均
-    private static func smoothScalar(_ values: [CGFloat], halfWindow: Int) -> [CGFloat] {
-        let count = values.count
-        guard count > 0 else { return [] }
-        let window = max(1, halfWindow)
-
-        var prefix = [Double](repeating: 0, count: count + 1)
-        for index in 0..<count {
-            prefix[index + 1] = prefix[index] + Double(values[index])
-        }
-
-        var result = [CGFloat](repeating: 1, count: count)
-        for index in 0..<count {
-            let lower = max(0, index - window)
-            let upper = min(count, index + window + 1)
-            let span = Double(upper - lower)
-            result[index] = CGFloat((prefix[upper] - prefix[lower]) / span)
         }
         return result
     }

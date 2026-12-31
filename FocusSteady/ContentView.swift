@@ -14,7 +14,7 @@ struct ContentView: View {
                     ContentUnavailableView {
                         Label("还没有视频", systemImage: "video.badge.plus")
                     } description: {
-                        Text("从相册导入视频，在首帧划一下标出要跟随的主体，剩下的跟踪和稳定会自动跑完。")
+                        Text("从相册导入视频，拖进度条挑一帧标出要跟随的主体，剩下的跟踪和稳定会自动跑完。")
                     } actions: {
                         PhotosPicker(selection: $pickerItems, maxSelectionCount: 20, matching: .videos) {
                             Text("选择视频")
@@ -27,6 +27,7 @@ struct ContentView: View {
                             JobRowView(job: job,
                                        onMark: { markingJob = job },
                                        onCompare: { comparingJob = job },
+                                       onSave: { model.saveToLibrary(job) },
                                        onRemove: { model.remove(job) })
                         }
                     }
@@ -69,25 +70,40 @@ struct ContentView: View {
     }
 
     private var bottomBar: some View {
-        VStack(spacing: 10) {
-            Toggle("处理完自动存入相册", isOn: $model.autoSaveToLibrary)
-                .font(.footnote)
-
-            Button {
-                model.startProcessing()
-            } label: {
-                HStack(spacing: 8) {
-                    Image(systemName: "wand.and.stars")
-                    Text(model.isProcessing ? "处理中…" : "开始跟踪稳定")
+        VStack(spacing: 8) {
+            Picker("跟焦强度", selection: $model.centeringLevel) {
+                ForEach(CenteringLevel.allCases) { level in
+                    Text(level.title).tag(level)
                 }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 12)
             }
-            .buttonStyle(.borderedProminent)
-            .disabled(model.isProcessing || model.jobs.isEmpty)
+            .pickerStyle(.segmented)
+
+            Text("裁切少 = 主体动得远时会略偏；更居中 = 主体始终正中对齐，但裁得更多")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+            HStack(spacing: 12) {
+                Toggle("存相册", isOn: $model.autoSaveToLibrary)
+                    .font(.footnote)
+                    .fixedSize()
+
+                Button {
+                    model.startProcessing()
+                } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: "wand.and.stars")
+                        Text(model.isProcessing ? "处理中…" : "开始跟踪稳定")
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 11)
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(model.isProcessing || model.jobs.isEmpty)
+            }
         }
         .padding(.horizontal, 16)
-        .padding(.vertical, 12)
+        .padding(.vertical, 10)
         .background(.ultraThinMaterial)
     }
 }
