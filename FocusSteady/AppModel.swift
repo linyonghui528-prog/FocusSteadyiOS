@@ -54,8 +54,35 @@ final class AppModel: ObservableObject {
     @Published var autoSaveToLibrary = true
     @Published var centeringLevel: CenteringLevel = .normal
     @Published var lastError: String?
+    /// AI 学到的习惯说明，直接显示在底栏
+    @Published var aiSummary: String = ""
+    /// AI 当前建议的档位，用来区分"是我自动填的"还是"用户手动改的"
+    @Published var suggestedLevel: CenteringLevel = .normal
 
     private let engine = FocusEngine()
+    private let advisor = AIAdvisor.shared
+    /// 用户手动切过跟焦强度，就别再用 AI 建议覆盖他
+    private var userTouchedLevel = false
+
+    init() {
+        let advice = advisor.advice()
+        aiSummary = advice.note
+        suggestedLevel = advice.level
+    }
+
+    func noteUserChangedLevel() {
+        if centeringLevel != suggestedLevel {
+            userTouchedLevel = true
+        }
+    }
+
+    func resetAILearning() {
+        advisor.reset()
+        userTouchedLevel = false
+        let advice = advisor.advice()
+        suggestedLevel = advice.level
+        aiSummary = advice.note
+    }
 
     func importMovies(_ items: [PhotosPickerItem]) async {
         for item in items {
@@ -73,11 +100,13 @@ final class AppModel: ObservableObject {
         let asset = AVURLAsset(url: url)
         var durationText = "--:--"
         var resolutionText = "--"
+        var durationSeconds: Double = 0
         var thumbnail: UIImage?
 
         do {
             let duration = try await asset.load(.duration)
-            durationText = Self.format(seconds: CMTimeGetSeconds(duration))
+            durationSeconds = CMTimeGetSeconds(duration)
+            durationText = Self.format(seconds: durationSeconds)
 
             if let track = try await asset.loadTracks(withMediaType: .video).first {
                 let naturalSize = try await track.load(.naturalSize)
@@ -107,6 +136,16 @@ final class AppModel: ObservableObject {
                            durationText: durationText,
                            resolutionText: resolutionText,
                            thumbnail: thumbnail)
+        job.totalDuration = durationSeconds
+        job.trimStart = 0
+        job.trimEnd = 0
+        // AI 学到的习惯：新导入的视频直接套用上次的处理方式
+        let advice = advisor.advice()
+        suggestedLevel = advice.level
+        if !userTouchedLevel {
+            centeringLevel = advice.level
+        }
+        job.lockSubject = advice.lockSubject
         jobs.append(job)
     }
 
@@ -139,7 +178,7 @@ final class AppModel: ObservableObject {
     private func run(_ job: VideoJob) async {
         job.state = .analyzing
         job.progress = 0
-        job.message = ""
+        job.message = job.isTrimmed ? "只处理 \(Self.shortTime(job.trimStart)) – \(Self.shortTime(job.effectiveTrimEnd)) 这一段" : ""
         job.savedToLibrary = false
 
         let result: Result<URL, Error> = await withCheckedContinuation { continuation in
@@ -148,6 +187,8 @@ final class AppModel: ObservableObject {
                            subjectTime: job.subjectTime,
                            lockSubject: job.lockSubject,
                            zoomCap: centeringLevel.zoomCap,
+                           trimStart: job.trimStart,
+                           trimEnd: job.effectiveTrimEnd,
                            progress: { stage, value in
                                DispatchQueue.main.async {
                                    job.state = (stage == .analyzing) ? .analyzing : .rendering
@@ -164,6 +205,13 @@ final class AppModel: ObservableObject {
             job.outputURL = url
             job.progress = 1
             job.state = .finished
+            job.message = ""
+            // 把这次的选择喂给 AI，下次导入就会自动贴近这套习惯
+            advisor.record(level: centeringLevel,
+                           autoSave: autoSaveToLibrary,
+                           lockSubject: job.lockSubject,
+                           trimUsed: job.isTrimmed)
+            aiSummary = advisor.advice().note
             if autoSaveToLibrary {
                 saveToLibrary(job)
             }
@@ -195,5 +243,12 @@ final class AppModel: ObservableObject {
         let minutes = total / 60
         let secs = total % 60
         return String(format: "%d:%02d", minutes, secs)
+    }
+
+    static func shortTime(_ seconds: Double) -> String {
+        guard seconds.isFinite, seconds >= 0 else { return "0:00" }
+        let total = Int(seconds)
+        let tenths = Int(((seconds - Double(total)) * 10).rounded())
+        return String(format: "%d:%02d.%d", total / 60, total % 60, tenths)
     }
 }
