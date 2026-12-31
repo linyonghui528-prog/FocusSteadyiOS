@@ -1,0 +1,268 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 70;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		9C1A00000000000000000101 /* FocusSteadyApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C1A00000000000000000201 /* FocusSteadyApp.swift */; };
+		9C1A00000000000000000102 /* VideoJob.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C1A00000000000000000202 /* VideoJob.swift */; };
+		9C1A00000000000000000103 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C1A00000000000000000203 /* AppModel.swift */; };
+		9C1A00000000000000000104 /* CompositionFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C1A00000000000000000204 /* CompositionFactory.swift */; };
+		9C1A00000000000000000105 /* GrayFrame.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C1A00000000000000000205 /* GrayFrame.swift */; };
+		9C1A00000000000000000106 /* MotionEstimator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C1A00000000000000000206 /* MotionEstimator.swift */; };
+		9C1A00000000000000000107 /* SubjectTracker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C1A00000000000000000207 /* SubjectTracker.swift */; };
+		9C1A00000000000000000108 /* FocusPlanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C1A00000000000000000208 /* FocusPlanner.swift */; };
+		9C1A00000000000000000109 /* FocusEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C1A00000000000000000209 /* FocusEngine.swift */; };
+		9C1A0000000000000000010A /* PhotoLibrarySaver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C1A0000000000000000020A /* PhotoLibrarySaver.swift */; };
+		9C1A0000000000000000010B /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C1A0000000000000000020B /* ContentView.swift */; };
+		9C1A0000000000000000010C /* JobRowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C1A0000000000000000020C /* JobRowView.swift */; };
+		9C1A0000000000000000010D /* SubjectMarkView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C1A0000000000000000020D /* SubjectMarkView.swift */; };
+		9C1A0000000000000000010E /* CompareView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C1A0000000000000000020E /* CompareView.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		9C1A00000000000000000200 /* FocusSteady.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FocusSteady.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		9C1A00000000000000000201 /* FocusSteadyApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusSteadyApp.swift; sourceTree = "<group>"; };
+		9C1A00000000000000000202 /* VideoJob.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoJob.swift; sourceTree = "<group>"; };
+		9C1A00000000000000000203 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
+		9C1A00000000000000000204 /* CompositionFactory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompositionFactory.swift; sourceTree = "<group>"; };
+		9C1A00000000000000000205 /* GrayFrame.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrayFrame.swift; sourceTree = "<group>"; };
+		9C1A00000000000000000206 /* MotionEstimator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MotionEstimator.swift; sourceTree = "<group>"; };
+		9C1A00000000000000000207 /* SubjectTracker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubjectTracker.swift; sourceTree = "<group>"; };
+		9C1A00000000000000000208 /* FocusPlanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusPlanner.swift; sourceTree = "<group>"; };
+		9C1A00000000000000000209 /* FocusEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusEngine.swift; sourceTree = "<group>"; };
+		9C1A0000000000000000020A /* PhotoLibrarySaver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoLibrarySaver.swift; sourceTree = "<group>"; };
+		9C1A0000000000000000020B /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		9C1A0000000000000000020C /* JobRowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JobRowView.swift; sourceTree = "<group>"; };
+		9C1A0000000000000000020D /* SubjectMarkView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubjectMarkView.swift; sourceTree = "<group>"; };
+		9C1A0000000000000000020E /* CompareView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompareView.swift; sourceTree = "<group>"; };
+		9C1A0000000000000000020F /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		9C1A00000000000000000300 = {
+			isa = PBXGroup;
+			children = (
+				9C1A00000000000000000301 /* FocusSteady */,
+				9C1A00000000000000000302 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		9C1A00000000000000000301 /* FocusSteady */ = {
+			isa = PBXGroup;
+			children = (
+				9C1A00000000000000000201 /* FocusSteadyApp.swift */,
+				9C1A00000000000000000202 /* VideoJob.swift */,
+				9C1A00000000000000000203 /* AppModel.swift */,
+				9C1A00000000000000000204 /* CompositionFactory.swift */,
+				9C1A00000000000000000205 /* GrayFrame.swift */,
+				9C1A00000000000000000206 /* MotionEstimator.swift */,
+				9C1A00000000000000000207 /* SubjectTracker.swift */,
+				9C1A00000000000000000208 /* FocusPlanner.swift */,
+				9C1A00000000000000000209 /* FocusEngine.swift */,
+				9C1A0000000000000000020A /* PhotoLibrarySaver.swift */,
+				9C1A0000000000000000020B /* ContentView.swift */,
+				9C1A0000000000000000020C /* JobRowView.swift */,
+				9C1A0000000000000000020D /* SubjectMarkView.swift */,
+				9C1A0000000000000000020E /* CompareView.swift */,
+				9C1A0000000000000000020F /* Info.plist */,
+			);
+			path = FocusSteady;
+			sourceTree = "<group>";
+		};
+		9C1A00000000000000000302 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				9C1A00000000000000000200 /* FocusSteady.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		9C1A00000000000000000400 /* FocusSteady */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 9C1A00000000000000000600 /* Build configuration list for PBXNativeTarget "FocusSteady" */;
+			buildPhases = (
+				9C1A00000000000000000401 /* Sources */,
+				9C1A00000000000000000402 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = FocusSteady;
+			productName = FocusSteady;
+			productReference = 9C1A00000000000000000200 /* FocusSteady.app */;
+			productType = "com.apple.product-type.application";
+			sourceTree = "<group>";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		9C1A00000000000000000500 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					9C1A00000000000000000400 = {
+						CreatedOnToolsVersion = 16.0;
+					};
+				};
+			};
+			buildConfigurationList = 9C1A00000000000000000700 /* Build configuration list for PBXProject "FocusSteady" */;
+			compatibilityVersion = "Xcode 15.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (en, Base, "zh-Hans");
+			mainGroup = 9C1A00000000000000000300;
+			productRefGroup = 9C1A00000000000000000302;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (9C1A00000000000000000400 /* FocusSteady */);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		9C1A00000000000000000401 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9C1A00000000000000000101 /* FocusSteadyApp.swift in Sources */,
+				9C1A00000000000000000102 /* VideoJob.swift in Sources */,
+				9C1A00000000000000000103 /* AppModel.swift in Sources */,
+				9C1A00000000000000000104 /* CompositionFactory.swift in Sources */,
+				9C1A00000000000000000105 /* GrayFrame.swift in Sources */,
+				9C1A00000000000000000106 /* MotionEstimator.swift in Sources */,
+				9C1A00000000000000000107 /* SubjectTracker.swift in Sources */,
+				9C1A00000000000000000108 /* FocusPlanner.swift in Sources */,
+				9C1A00000000000000000109 /* FocusEngine.swift in Sources */,
+				9C1A0000000000000000010A /* PhotoLibrarySaver.swift in Sources */,
+				9C1A0000000000000000010B /* ContentView.swift in Sources */,
+				9C1A0000000000000000010C /* JobRowView.swift in Sources */,
+				9C1A0000000000000000010D /* SubjectMarkView.swift in Sources */,
+				9C1A0000000000000000010E /* CompareView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		9C1A00000000000000000402 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		9C1A00000000000000000800 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = "DEBUG=1";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		9C1A00000000000000000801 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				SDKROOT = iphoneos;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		9C1A00000000000000000810 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "";
+				CODE_SIGNING_REQUIRED = NO;
+				CODE_SIGNING_ALLOWED = NO;
+				CODE_SIGN_STYLE = Manual;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_PREVIEWS = YES;
+				INFOPLIST_FILE = FocusSteady/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.focussteady;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		9C1A00000000000000000811 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "";
+				CODE_SIGNING_REQUIRED = NO;
+				CODE_SIGNING_ALLOWED = NO;
+				CODE_SIGN_STYLE = Manual;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_PREVIEWS = YES;
+				INFOPLIST_FILE = FocusSteady/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.focussteady;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		9C1A00000000000000000600 /* Build configuration list for PBXNativeTarget "FocusSteady" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				9C1A00000000000000000810 /* Debug */,
+				9C1A00000000000000000811 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		9C1A00000000000000000700 /* Build configuration list for PBXProject "FocusSteady" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				9C1A00000000000000000800 /* Debug */,
+				9C1A00000000000000000801 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 9C1A00000000000000000500 /* Project object */;
+}
