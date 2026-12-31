@@ -6,6 +6,32 @@ import PhotosUI
 import SwiftUI
 import UniformTypeIdentifiers
 
+/// 跟焦强度：直接决定允许放大（裁切）多少。
+/// 裁切越少 → 主体更容易偏离正中；裁切越多 → 主体更严格居中。
+enum CenteringLevel: String, CaseIterable, Identifiable {
+    case loose
+    case normal
+    case tight
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .loose: return "裁切少"
+        case .normal: return "标准"
+        case .tight: return "更居中"
+        }
+    }
+
+    var zoomCap: CGFloat {
+        switch self {
+        case .loose: return 1.35
+        case .normal: return 1.9
+        case .tight: return 2.8
+        }
+    }
+}
+
 struct PickedMovie: Transferable {
     let url: URL
 
@@ -26,6 +52,7 @@ final class AppModel: ObservableObject {
     @Published var jobs: [VideoJob] = []
     @Published var isProcessing = false
     @Published var autoSaveToLibrary = true
+    @Published var centeringLevel: CenteringLevel = .normal
     @Published var lastError: String?
 
     private let engine = FocusEngine()
@@ -120,6 +147,7 @@ final class AppModel: ObservableObject {
                            subjectRect: job.subjectRect,
                            subjectTime: job.subjectTime,
                            lockSubject: job.lockSubject,
+                           zoomCap: centeringLevel.zoomCap,
                            progress: { stage, value in
                                DispatchQueue.main.async {
                                    job.state = (stage == .analyzing) ? .analyzing : .rendering
@@ -137,17 +165,27 @@ final class AppModel: ObservableObject {
             job.progress = 1
             job.state = .finished
             if autoSaveToLibrary {
-                PhotoLibrarySaver.save(videoAt: url) { outcome in
-                    if case .success = outcome {
-                        job.savedToLibrary = true
-                    } else if case .failure(let error) = outcome {
-                        job.message = error.localizedDescription
-                    }
-                }
+                saveToLibrary(job)
             }
         case .failure(let error):
             job.state = .failed
             job.message = error.localizedDescription
+        }
+    }
+
+    /// 存相册。失败时把原因同时写到任务行和顶部弹窗，不让它静默失败。
+    func saveToLibrary(_ job: VideoJob) {
+        guard let url = job.outputURL else { return }
+        job.savedToLibrary = false
+        PhotoLibrarySaver.save(videoAt: url) { outcome in
+            switch outcome {
+            case .success:
+                job.savedToLibrary = true
+                job.message = ""
+            case .failure(let error):
+                job.message = error.localizedDescription
+                self.lastError = error.localizedDescription
+            }
         }
     }
 

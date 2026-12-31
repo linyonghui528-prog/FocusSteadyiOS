@@ -4,6 +4,7 @@ struct JobRowView: View {
     @ObservedObject var job: VideoJob
     var onMark: () -> Void
     var onCompare: () -> Void
+    var onSave: () -> Void
     var onRemove: () -> Void
 
     var body: some View {
@@ -41,6 +42,14 @@ struct JobRowView: View {
                 if job.outputURL != nil {
                     Button(action: onCompare) {
                         Label("前后对比", systemImage: "rectangle.split.2x1")
+                            .font(.footnote)
+                    }
+                    .buttonStyle(.bordered)
+                }
+
+                if job.outputURL != nil && !job.savedToLibrary {
+                    Button(action: onSave) {
+                        Label("存相册", systemImage: "square.and.arrow.down")
                             .font(.footnote)
                     }
                     .buttonStyle(.bordered)
