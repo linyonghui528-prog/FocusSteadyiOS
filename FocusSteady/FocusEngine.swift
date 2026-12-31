@@ -181,7 +181,7 @@ final class FocusEngine {
 
         var audioInput: AVAssetWriterInput?
         if let audioOutput = audioOutput,
-           let format = audioOutput.track?.formatDescriptions.first as? CMAudioFormatDescription {
+           let format = audioOutput.track.formatDescriptions.first as? CMAudioFormatDescription {
             let input = AVAssetWriterInput(mediaType: .audio, outputSettings: nil, sourceFormatHint: format)
             input.expectsMediaDataInRealTime = false
             if writer.canAdd(input) {
