@@ -101,6 +101,11 @@ struct JobRowView: View {
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             }
+            if job.isTrimmed {
+                Text("只导出 \(AppModel.shortTime(job.trimStart)) – \(AppModel.shortTime(job.effectiveTrimEnd))（\(String(format: "%.1f", job.trimDuration))s）")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
             if job.savedToLibrary {
                 Text("已存入相册")
                     .font(.caption2)

@@ -36,6 +36,15 @@ struct ContentView: View {
             }
             .navigationTitle("焦点稳定")
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Menu {
+                        Button("重置 AI 学习记录", role: .destructive) {
+                            model.resetAILearning()
+                        }
+                    } label: {
+                        Image(systemName: "sparkles")
+                    }
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     PhotosPicker(selection: $pickerItems, maxSelectionCount: 20, matching: .videos) {
                         Image(systemName: "plus")
@@ -77,8 +86,11 @@ struct ContentView: View {
                 }
             }
             .pickerStyle(.segmented)
+            .onChange(of: model.centeringLevel) { _, _ in
+                model.noteUserChangedLevel()
+            }
 
-            Text("裁切少 = 主体动得远时会略偏；更居中 = 主体始终正中对齐，但裁得更多")
+            Text(model.aiSummary)
                 .font(.caption2)
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
