@@ -8,10 +8,14 @@ struct SubjectMarkView: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var frame: UIImage?
+    @State private var generator: AVAssetImageGenerator?
+    @State private var duration: Double = 0
+    @State private var time: Double = 0
     @State private var isLoading = true
     @State private var rect: CGRect = .zero
     @State private var dragAnchor: CGPoint?
-    @State private var hint: String = "在画面上拖动，框出要一直跟住的主体"
+    @State private var loadToken = 0
+    @State private var hint: String = "拖动进度条挑一帧（主体最清楚的那帧），再在画面上框住它"
 
     var body: some View {
         NavigationStack {
@@ -19,13 +23,16 @@ struct SubjectMarkView: View {
                 preview
                     .frame(maxHeight: .infinity)
 
+                scrubber
+                    .padding(.horizontal)
+
                 Text(hint)
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal)
 
-                HStack(spacing: 12) {
+                HStack(spacing: 10) {
                     Button {
                         autoDetect()
                     } label: {
@@ -35,7 +42,7 @@ struct SubjectMarkView: View {
 
                     Button {
                         rect = .zero
-                        hint = "已清空，不框主体则只做画面防抖"
+                        hint = "已清空：不框主体就只做纯画面防抖"
                     } label: {
                         Label("清空", systemImage: "eraser")
                     }
@@ -45,10 +52,10 @@ struct SubjectMarkView: View {
 
                     Button {
                         job.subjectRect = rect.width > 0.02 ? rect : nil
+                        job.subjectTime = time
                         dismiss()
                     } label: {
-                        Text("保存")
-                            .fontWeight(.semibold)
+                        Text("保存").fontWeight(.semibold)
                     }
                     .buttonStyle(.borderedProminent)
                 }
@@ -63,7 +70,7 @@ struct SubjectMarkView: View {
                 }
             }
             .task {
-                await loadFrame()
+                await bootstrap()
             }
         }
     }
@@ -78,10 +85,10 @@ struct SubjectMarkView: View {
                         .scaledToFit()
                         .frame(width: size.width, height: size.height)
                 } else if isLoading {
-                    ProgressView("正在读取首帧…")
+                    ProgressView("正在读取画面…")
                         .frame(width: size.width, height: size.height)
                 } else {
-                    Text("首帧读取失败，可以用自动识别重试")
+                    Text("这一帧读不出来，拖一下进度条换个位置")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .frame(width: size.width, height: size.height)
@@ -93,6 +100,14 @@ struct SubjectMarkView: View {
                         .background(Color.accentColor.opacity(0.15))
                         .frame(width: rect.width * size.width, height: rect.height * size.height)
                         .offset(x: rect.minX * size.width, y: rect.minY * size.height)
+                }
+
+                if isLoading, frame != nil {
+                    ProgressView()
+                        .padding(8)
+                        .background(.ultraThinMaterial)
+                        .clipShape(Circle())
+                        .padding(10)
                 }
             }
             .contentShape(Rectangle())
@@ -106,13 +121,51 @@ struct SubjectMarkView: View {
                     .onEnded { _ in
                         dragAnchor = nil
                         if rect.width > 0.02 {
-                            hint = "框已选好，点保存即可"
+                            hint = "框已选好，保存后会从这一帧开始跟踪"
                         }
                     }
             )
             .clipped()
         }
         .aspectRatio(previewAspect, contentMode: .fit)
+    }
+
+    private var scrubber: some View {
+        VStack(spacing: 6) {
+            Slider(value: $time, in: 0...max(duration, 0.1)) { editing in
+                guard !editing else { return }
+                rect = .zero
+                hint = "已换到这一帧，请重新框住主体"
+                Task { await loadFrame(at: time) }
+            }
+            .disabled(duration <= 0)
+
+            HStack(spacing: 12) {
+                Button {
+                    step(-0.1)
+                } label: {
+                    Image(systemName: "backward.frame.fill")
+                }
+                .buttonStyle(.borderless)
+
+                Text("\(Self.format(seconds: time)) / \(Self.format(seconds: duration))")
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.secondary)
+
+                Button {
+                    step(0.1)
+                } label: {
+                    Image(systemName: "forward.frame.fill")
+                }
+                .buttonStyle(.borderless)
+
+                Spacer()
+
+                Text("这一帧作为跟踪起点")
+                    .font(.caption2)
+                    .foregroundStyle(.tertiary)
+            }
+        }
     }
 
     /// 让几何坐标和画面区域严格对齐，否则框选位置会偏
@@ -136,26 +189,68 @@ struct SubjectMarkView: View {
         return CGRect(x: x, y: y, width: w, height: h)
     }
 
-    private func loadFrame() async {
-        guard frame == nil else { return }
-        isLoading = true
-        defer { isLoading = false }
+    private static func format(seconds: Double) -> String {
+        guard seconds.isFinite, seconds >= 0 else { return "0:00.0" }
+        let total = Int(seconds)
+        let minutes = total / 60
+        let tenths = Int((seconds - Double(total)) * 10)
+        return String(format: "%d:%02d.%d", minutes, total % 60, tenths)
+    }
+
+    private func bootstrap() async {
         let asset = AVURLAsset(url: job.sourceURL)
-        let generator = AVAssetImageGenerator(asset: asset)
-        generator.appliesPreferredTrackTransform = true
-        generator.maximumSize = CGSize(width: 1280, height: 1280)
+        let imageGenerator = AVAssetImageGenerator(asset: asset)
+        imageGenerator.appliesPreferredTrackTransform = true
+        imageGenerator.maximumSize = CGSize(width: 1280, height: 1280)
+        imageGenerator.requestedTimeToleranceBefore = .zero
+        imageGenerator.requestedTimeToleranceAfter = .zero
+        generator = imageGenerator
+
         do {
-            let duration = try await asset.load(.duration)
-            let time = CMTime(seconds: min(0.2, max(CMTimeGetSeconds(duration) * 0.05, 0)),
-                              preferredTimescale: 600)
-            let generated = try await generator.image(at: time)
+            let loadedDuration = try await asset.load(.duration)
+            duration = max(CMTimeGetSeconds(loadedDuration), 0.1)
+        } catch {
+            hint = "读取时长失败：\(error.localizedDescription)"
+        }
+
+        time = min(max(job.subjectTime, 0), max(duration - 0.05, 0))
+        if let existing = job.subjectRect {
+            rect = existing
+            hint = "已保存过标记，可以微调时间或重新框"
+        }
+        await loadFrame(at: time)
+    }
+
+    private func step(_ delta: Double) {
+        let target = min(max(time + delta, 0), max(duration - 0.05, 0))
+        time = target
+        rect = .zero
+        hint = "已换到这一帧，请重新框住主体"
+        Task { await loadFrame(at: target) }
+    }
+
+    private func loadFrame(at target: Double) async {
+        loadToken += 1
+        let token = loadToken
+        guard let generator = generator else {
+            isLoading = false
+            return
+        }
+        isLoading = true
+        do {
+            let cmTime = CMTime(seconds: max(0, min(target, duration)), preferredTimescale: 600)
+            let generated = try await generator.image(at: cmTime)
+            guard token == loadToken else { return }
             frame = UIImage(cgImage: generated.image)
-            if let existing = job.subjectRect {
-                rect = existing
-                hint = "已有主体框，可重新拖动修改"
+            if rect.width <= 0.02 {
+                hint = "在这一帧上拖动，框住要一直跟住的主体"
             }
         } catch {
-            hint = "首帧读取失败：\(error.localizedDescription)"
+            guard token == loadToken else { return }
+            hint = "这一帧取不到画面：\(error.localizedDescription)"
+        }
+        if token == loadToken {
+            isLoading = false
         }
     }
 

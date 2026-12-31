@@ -32,6 +32,8 @@ final class VideoJob: ObservableObject, Identifiable {
     @Published var progress: Double = 0
     /// 归一化、左上角原点、y 向下的主体框
     @Published var subjectRect: CGRect?
+    /// 画这个框时视频停在哪个时间点（秒），跟踪就从这一帧开始
+    @Published var subjectTime: Double = 0
     @Published var lockSubject: Bool = true
     @Published var outputURL: URL?
     @Published var savedToLibrary: Bool = false

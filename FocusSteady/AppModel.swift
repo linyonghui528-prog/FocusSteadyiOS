@@ -16,7 +16,7 @@ struct PickedMovie: Transferable {
             let copy = FileManager.default.temporaryDirectory
                 .appendingPathComponent("import-\(UUID().uuidString).mov")
             try? FileManager.default.removeItem(at: copy)
-            try FileManager.default.copyItem(at: received.file, to: copy)
+            try? FileManager.default.copyItem(at: received.file, to: copy)
             return PickedMovie(url: copy)
         }
     }
@@ -118,6 +118,7 @@ final class AppModel: ObservableObject {
         let result: Result<URL, Error> = await withCheckedContinuation { continuation in
             engine.process(sourceURL: job.sourceURL,
                            subjectRect: job.subjectRect,
+                           subjectTime: job.subjectTime,
                            lockSubject: job.lockSubject,
                            progress: { stage, value in
                                DispatchQueue.main.async {

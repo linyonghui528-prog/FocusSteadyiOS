@@ -87,6 +87,11 @@ struct JobRowView: View {
                     .font(.caption)
                     .foregroundStyle(statusColor)
             }
+            if job.subjectRect != nil {
+                Text("跟随起点 \(Self.timeText(job.subjectTime))")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
             if job.savedToLibrary {
                 Text("已存入相册")
                     .font(.caption2)
@@ -112,6 +117,13 @@ struct JobRowView: View {
         case .failed:
             return "处理失败"
         }
+    }
+
+    private static func timeText(_ seconds: Double) -> String {
+        guard seconds.isFinite, seconds >= 0 else { return "0:00.0" }
+        let total = Int(seconds)
+        let tenths = Int((seconds - Double(total)) * 10)
+        return String(format: "%d:%02d.%d", total / 60, total % 60, tenths)
     }
 
     private var statusColor: Color {
